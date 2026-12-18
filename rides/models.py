@@ -25,13 +25,16 @@ class Cab(models.Model):
         DISPATCHED="DISPATCHED","Dispatched"
 
     destination=models.ForeignKey(Destination, on_delete=models.PROTECT)
-    date=models.DateField
+    date=models.DateField()
     slot=models.CharField(max_length=10, choices=Slot.choices)
     seats=models.PositiveSmallIntegerField
     total_fare=models.DecimalField(max_digits=8, decimal_places=2)
     driver_name=models.CharField(max_length=100)
     driver_phone=models.CharField(max_length=15)
     status=models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+
+    def __str__(self):
+        return f"{self.destination} {self.date} {self.slot}"
 
     def clean(self):
         today=timezone.localdate()
@@ -52,6 +55,9 @@ class Student(models.Model):
             return today.year-self.join_year+1
         else:
             return today.year-self.join_year
+
+    def __str__(self):
+        return self.user.email
 
 
 class RideRequest(models.Model):
