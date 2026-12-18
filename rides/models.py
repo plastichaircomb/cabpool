@@ -1,6 +1,7 @@
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
+from django.core.exceptions import ValidationError
 
 class Destination(models.Model):
     name=models.CharField(max_length=100,unique="True")
@@ -31,6 +32,11 @@ class Cab(models.Model):
     driver_name=models.CharField(max_length=100)
     driver_phone=models.CharField(max_length=15)
     status=models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+
+    def clean(self):
+        today=timezone.localdate()
+        if self.date and self.date<today:
+            raise ValidationError({"date": "Cab can't be in the past"})
 
 
 class Student(models.Model):
@@ -70,3 +76,8 @@ class RideRequest(models.Model):
     status=models.CharField(max_length=10,choices=Status.choices, default=Status.WAITING)
     cab=models.ForeignKey(Cab, on_delete=models.PROTECT,null=True,blank=True,related_name="passengers")
     created_at=models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        today=timezone.localdate()
+        if self.date and self.date<today:
+            raise ValidationError({"date": "Ride can't be in the past"})
