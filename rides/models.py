@@ -54,6 +54,15 @@ class RideRequest(models.Model):
         ASSIGNED="ASSIGNED","Assigned"
         CANCELLED="CANCELLED","Cancelled"
 
+    class Meta:
+        constraints=[
+            models.UniqueConstraint(
+                fields=["student","destination","date","slot"],
+                condition=models.Q(status="Waiting"),
+                name="one_waiting_request_per_trip"
+            )
+        ]
+
     student=models.ForeignKey(Student,on_delete=models.CASCADE,related_name="requests")
     destination=models.ForeignKey(Destination,on_delete=models.PROTECT)
     date=models.DateField()
