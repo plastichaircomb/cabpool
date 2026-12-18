@@ -1,3 +1,63 @@
 from django.db import models
+from django.conf import settings
+from django.utils import timezone
 
-# Create your models here.
+class Destination(models.Model):
+    name=models.CharField(max_length=100,unique="True")
+    is_served=models.BooleanField(default="True")
+
+    def __str__(self):
+        return self.name
+
+
+class Slot(models.TextChoices):
+    MORNING="MORNING","Morning"
+    AFTERNOON="AFTERNOON","Afternoon"
+    EVENING="EVENING","Evening"
+    NIGHT="NIGHT","Night"
+
+
+
+class Cab(models.Model):
+    class Status(models.TextChoices):
+        OPEN="OPEN","Open"
+        DISPATCHED="DISPATCHED","Dispatched"
+
+    destination=models.ForeignKey(Destination, on_delete=models.PROTECT)
+    date=models.DateField
+    slot=models.CharField(max_length=10, choices=Slot.choices)
+    seats=models.PositiveSmallIntegerField
+    total_fare=models.DecimalField(max_digits=8, decimal_places=2)
+    driver_name=models.CharField(max_length=100)
+    driver_phone=models.CharField(max_length=15)
+    status=models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+
+
+class Student(models.Model):
+    user=models.OneToOneField(settings.AUTH_USER_MODEL,on_delete=models.CASCADE)
+    join_year=models.PositiveSmallIntegerField()
+    phone=models.CharField(max_length=15,blank=True)
+    hostel=models.CharField(max_length=100,blank=True)
+    
+    @property
+    def year(self):
+        today=timezone.localdate()
+        if today.month>=8:
+            return today.year-self.join_year+1
+        else:
+            return today.year-self.join_year
+
+
+class RideRequest(models.Model):
+    class Status(models.TextChoices):
+        WAITING="WAITING","Waiting"
+        ASSIGNED="ASSIGNED","Assigned"
+        CANCELLED="CANCELLED","Cancelled"
+
+    student=models.ForeignKey(Student,on_delete=models.CASCADE,related_name="requests")
+    destination=models.ForeignKey(Destination,on_delete=models.PROTECT)
+    date=models.DateField()
+    slot=models.CharField(max_length=10,choices=Slot.choices)
+    status=models.CharField(max_length=10,choices=Status.choices, default=Status.WAITING)
+    cab=models.ForeignKey(Cab, on_delete=models.PROTECT,null=True,blank=True,related_name="passengers")
+    created_at=models.DateTimeField(auto_now_add=True)
