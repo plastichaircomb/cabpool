@@ -1,0 +1,16 @@
+destination,date,slot,seats,total_fare,driver_name,driver_phone
+Delhi Airport,2027-05-10,MORNING,6,5400,Harpal Singh,9000000101
+Delhi Airport,2027-05-10,MORNING,4,4200,Mukesh Yadav,9000000102
+Delhi Airport,2027-05-10,NIGHT,6,5800,Rajbir Saini,9000000103
+Jaipur Airport,2027-05-10,AFTERNOON,4,3600,Kailash Meena,9000000104
+Jaipur Airport,2027-05-11,MORNING,6,4400,Om Prakash,9000000105
+Loharu Junction,2027-05-10,EVENING,4,900,Satbir Jangid,9000000106
+Loharu Junction,2027-05-11,evening,4,900,Satbir Jangid,9000000107
+Delhi Airport,2027-05-10,MORNING,6,5400,Harpal Singh,9000000101
+Delhi Airprt,2027-05-12,MORNING,4,4200,Typo Driver,9000000108
+Jaipur Airport,2024-05-10,MORNING,4,3600,Time Traveller,9000000109
+Jaipur Airport,2027-05-12,MIDNIGHT,4,3600,Wrong Slot,9000000110
+Delhi Airport,2027-05-12,MORNING,four,4200,Words Not Numbers,9000000111
+Delhi Airport,2027-05-12,MORNING,-2,4200,Negative Seats,9000000112
+Delhi Airport,12/05/2027,MORNING,4,4200,Wrong Date Format,9000000113
+Loharu Junction,2027-05-12,MORNING,4,900,,9000000114

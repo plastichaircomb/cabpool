@@ -27,7 +27,7 @@ class Cab(models.Model):
     destination=models.ForeignKey(Destination, on_delete=models.PROTECT)
     date=models.DateField()
     slot=models.CharField(max_length=10, choices=Slot.choices)
-    seats=models.PositiveSmallIntegerField
+    seats=models.PositiveSmallIntegerField()
     total_fare=models.DecimalField(max_digits=8, decimal_places=2)
     driver_name=models.CharField(max_length=100)
     driver_phone=models.CharField(max_length=15)
