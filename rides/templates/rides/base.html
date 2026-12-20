@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html>
+<head><title>CabPool</title></head>
+<body>
+  {% if messages %}{% for m in messages %}<p>{{ m }}</p>{% endfor %}{% endif %}
+  {% block content %}{% endblock %}
+</body>
+</html>

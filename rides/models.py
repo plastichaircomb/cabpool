@@ -41,12 +41,28 @@ class Cab(models.Model):
         if self.date and self.date<today:
             raise ValidationError({"date": "Cab can't be in the past"})
 
+class Hostel(models.TextChoices):
+    ASHOK = "ASHOK", "Ashok Bhawan"
+    BHAGIRATH = "BHAGIRATH", "Bhagirath Bhawan"
+    BUDH = "BUDH", "Budh Bhawan"
+    CVR = "CVR", "CVR Bhawan"
+    GANDHI = "GANDHI", "Gandhi Bhawan"
+    KRISHNA = "KRISHNA", "Krishna Bhawan"
+    MALVIYA = "MALVIYA", "Malviya Bhawan"
+    MEERA = "MEERA", "Meera Bhawan"
+    RAM = "RAM", "Ram Bhawan"
+    RANA_PRATAP = "RANA_PRATAP", "Rana Pratap Bhawan"
+    SHANKAR = "SHANKAR", "Shankar Bhawan"
+    SR = "SR", "SR Bhawan"
+    VISHWAKARMA = "VISHWAKARMA", "Vishwakarma Bhawan"
+    VYAS = "VYAS", "Vyas Bhawan"
+
 
 class Student(models.Model):
     user=models.OneToOneField(settings.AUTH_USER_MODEL,on_delete=models.CASCADE)
     join_year=models.PositiveSmallIntegerField()
     phone=models.CharField(max_length=15,blank=True)
-    hostel=models.CharField(max_length=100,blank=True)
+    hostel=models.CharField(max_length=50, choices=Hostel.choices, blank=True)
     
     @property
     def year(self):
