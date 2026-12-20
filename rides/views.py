@@ -1,4 +1,4 @@
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required,permission_required
 from django.shortcuts import redirect, render
 
 from .forms import ProfileForm
@@ -30,3 +30,9 @@ def complete_profile(request):
 @profile_required
 def home(request):
     return render(request, "rides/home.html", {"student":request.student})
+
+
+@login_required
+@permission_required("rides.coordinate", raise_exception=True)
+def coordinator_home(request):
+    return render(request, "rides/coordinator_home.html")

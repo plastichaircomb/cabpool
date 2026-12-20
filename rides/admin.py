@@ -33,3 +33,7 @@ class RideRequestAdmin(admin.ModelAdmin):
         waiting = queryset.filter(status=RideRequest.Status.WAITING)
         count = waiting.update(status=RideRequest.Status.CANCELLED)
         self.message_user(request, f"Cancelled {count} request(s).")
+
+
+
+admin.site.has_permission=lambda request: request.user.is_active and request.user.is_superuser

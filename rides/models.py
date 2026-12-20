@@ -33,6 +33,12 @@ class Cab(models.Model):
     driver_phone=models.CharField(max_length=15)
     status=models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
 
+
+    class Meta:
+        permissions = [
+            ("coordinate", "Can use the coordinator panel"),
+        ]
+
     def __str__(self):
         return f"{self.destination} {self.date} {self.slot}"
 
