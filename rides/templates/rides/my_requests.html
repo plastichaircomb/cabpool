@@ -1,0 +1,19 @@
+{% extends "rides/base.html" %}
+{% block content %}
+  <h1>My requests</h1>
+  <a href="{% url 'new_request' %}">+ New request</a>
+  <table>
+    <tr><th>Destination</th><th>Date</th><th>Slot</th><th>Status</th><th>Queue</th></tr>
+    {% for ride in rides %}
+      <tr>
+        <td>{{ ride.destination }}</td>
+        <td>{{ ride.date }}</td>
+        <td>{{ ride.get_slot_display }}</td>
+        <td>{{ ride.get_status_display }}</td>
+        <td>{% if ride.position %}You are {{ ride.position }} of {{ ride.queue_size }}{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">No requests yet.</td></tr>
+    {% endfor %}
+  </table>
+{% endblock %}
