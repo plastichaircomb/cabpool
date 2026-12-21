@@ -1,7 +1,9 @@
 from django.contrib.auth.decorators import login_required,permission_required
 from django.shortcuts import redirect, render
+from django.db import IntegrityError,transaction
+from django.contrib import messages
 
-from .forms import ProfileForm
+from .forms import ProfileForm,RideRequestForm
 from .models import Student
 from .decorators import profile_required
 
@@ -36,3 +38,24 @@ def home(request):
 @permission_required("rides.coordinate", raise_exception=True)
 def coordinator_home(request):
     return render(request, "rides/coordinator_home.html")
+
+
+@login_required
+@profile_required
+def new_request(request):
+    if request.method=="POST":
+        form=RideRequestForm(request.POST)
+        if form.is_valid():
+            ride=form.save(commit=False)
+            ride.student=request.student
+            try:
+                with transaction.atomic():
+                    ride.save()
+            except IntegrityError:
+                form.add_error(None,"Previous waiting request pending")
+            else:
+                messages.success(request,"Ride request confirmed")
+                return redirect("home")
+    else:
+        form=RideRequestForm()
+    return render(request, "rides/new_request.html", {"form":form})
