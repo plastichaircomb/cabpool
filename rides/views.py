@@ -2,9 +2,13 @@ from django.contrib.auth.decorators import login_required,permission_required
 from django.shortcuts import redirect, render
 from django.db import IntegrityError,transaction
 from django.contrib import messages
+from django.shortcuts import get_object_or_404
+from django.views.decorators.http import require_POST
+from django.utils import timezone
+from django.db.models import Count,Q
 
 from .forms import ProfileForm,RideRequestForm
-from .models import Student
+from .models import Student,Cab,Slot
 from .decorators import profile_required
 from .queue import waiting_queue,RideRequest
 
@@ -85,3 +89,44 @@ def my_requests(request):
             ride.position=rank(ids.index(ride.id)+1)
             ride.queue_size=len(ids)
     return render(request, "rides/my_requests.html", {"rides":rides})
+
+
+
+@login_required
+@profile_required
+def edit_request(request, pk):
+    ride=get_object_or_404(
+        RideRequest, pk=pk, student=request.student, status=RideRequest.Status.WAITING
+    )
+    if request.method=="POST":
+        form=RideRequestForm(request.POST, instance=ride)
+        if form.is_valid():
+            ride=form.save(commit=False)
+            if "destination" in form.changed_data or "date" in form.changed_data or "slot" in form.changed_data:
+                ride.queued_at = timezone.now()
+
+            try:
+                with transaction.atomic():
+                    ride.save()
+            except IntegrityError:
+                form.add_error(None, "Existing waiting request pending")
+            else:
+                messages.success(request, "Request updated.")
+                return redirect("my_requests")
+    else:
+        form = RideRequestForm(instance=ride)
+    return render(request, "rides/edit_request.html", {"form": form})
+
+
+@login_required
+@profile_required
+@require_POST
+def cancel_request(request, pk):
+    updated=RideRequest.objects.filter(
+        pk=pk, student=request.student, status=RideRequest.Status.WAITING
+    ).update(status=RideRequest.Status.CANCELLED)
+    if updated:
+        messages.success(request, "Request cancelled.")
+    else:
+        messages.error(request, "Request can't be cancelled.")
+    return redirect("my_requests")

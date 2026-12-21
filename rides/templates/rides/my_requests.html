@@ -2,18 +2,37 @@
 {% block content %}
   <h1>My requests</h1>
   <a href="{% url 'new_request' %}">+ New request</a>
+
   <table>
-    <tr><th>Destination</th><th>Date</th><th>Slot</th><th>Status</th><th>Queue</th></tr>
+    <tr>
+      <th>Destination</th>
+      <th>Date</th>
+      <th>Slot</th>
+      <th>Status</th>
+      <th>Queue</th>
+      <th></th>
+    </tr>
     {% for ride in rides %}
       <tr>
         <td>{{ ride.destination }}</td>
         <td>{{ ride.date }}</td>
         <td>{{ ride.get_slot_display }}</td>
         <td>{{ ride.get_status_display }}</td>
-        <td>{% if ride.position %}You are {{ ride.position }} of {{ ride.queue_size }}{% endif %}</td>
+        <td>
+          {% if ride.position %}You are {{ ride.position }} of {{ ride.queue_size }}{% endif %}
+        </td>
+        <td>
+          {% if ride.status == "WAITING" %}
+            <a href="{% url 'edit_request' ride.pk %}">Edit</a>
+            <form method="post" action="{% url 'cancel_request' ride.pk %}" style="display:inline">
+              {% csrf_token %}
+              <button type="submit">Cancel</button>
+            </form>
+          {% endif %}
+        </td>
       </tr>
     {% empty %}
-      <tr><td colspan="5">No requests yet.</td></tr>
+      <tr><td colspan="6">No requests yet.</td></tr>
     {% endfor %}
   </table>
 {% endblock %}

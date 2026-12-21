@@ -4,8 +4,8 @@ from django.utils import timezone
 from django.core.exceptions import ValidationError
 
 class Destination(models.Model):
-    name=models.CharField(max_length=100,unique="True")
-    is_served=models.BooleanField(default="True")
+    name=models.CharField(max_length=100,unique=True)
+    is_served=models.BooleanField(default=True)
 
     def __str__(self):
         return self.name
@@ -92,7 +92,7 @@ class RideRequest(models.Model):
         constraints=[
             models.UniqueConstraint(
                 fields=["student","destination","date","slot"],
-                condition=models.Q(status="Waiting"),
+                condition=models.Q(status="WAITING"),
                 name="one_waiting_request_per_trip"
             )
         ]
@@ -103,7 +103,7 @@ class RideRequest(models.Model):
     slot=models.CharField(max_length=10,choices=Slot.choices)
     status=models.CharField(max_length=10,choices=Status.choices, default=Status.WAITING)
     cab=models.ForeignKey(Cab, on_delete=models.PROTECT,null=True,blank=True,related_name="passengers")
-    created_at=models.DateTimeField(auto_now_add=True)
+    queued_at=models.DateTimeField(default=timezone.now)
 
     def clean(self):
         today=timezone.localdate()
