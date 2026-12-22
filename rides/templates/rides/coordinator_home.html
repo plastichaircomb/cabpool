@@ -1,5 +1,18 @@
 {% extends "rides/base.html" %}
 {% block content %}
-  <h1>Coordinator panel</h1>
-  <p>Only coordinators can see this.</p>
+  <h1>Coordinator panel: Find Matches</h1>
+  {% for p in previews %}
+    <h2>{{ p.cab.destination }}, {{ p.cab.date }}, {{ p.cab.get_slot_display }}</h2>
+    <p>Driver: {{ p.cab.driver_name }}. Seats: {{ p.cab.seats }}. Fare: ₹{{ p.cab.total_fare }}</p>
+    <p>Current match({{ p.passengers|length }} of {{ p.cab.seats }} seats filled):</p>
+    <ol>
+      {% for ride in p.passengers %}
+        <li>{{ ride.student.user.email }}, year {{ ride.student.year }}</li>
+      {% empty %}
+        <li>No pending requests</li>
+      {% endfor %}
+    </ol>
+  {% empty %}
+    <p>No open cabs.</p>
+  {% endfor %}
 {% endblock %}

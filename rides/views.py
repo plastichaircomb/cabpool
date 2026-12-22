@@ -10,6 +10,7 @@ from django.db.models import Count,Q,Prefetch
 from .forms import ProfileForm,RideRequestForm
 from .models import Student,Cab,Slot
 from .decorators import profile_required
+from .dispatch import pick_passengers
 from .queue import waiting_queue,RideRequest
 
 from decimal import Decimal
@@ -54,7 +55,15 @@ def home(request):
 @login_required
 @permission_required("rides.coordinate", raise_exception=True)
 def coordinator_home(request):
-    return render(request, "rides/coordinator_home.html")
+    today=timezone.localdate()
+    open_cabs=(
+        Cab.objects.filter(status=Cab.Status.OPEN, date__gte=today)
+        .select_related("destination")
+        .order_by("date", "destination__name")
+    )
+    previews=[{"cab": cab, "passengers": pick_passengers(cab)} for cab in open_cabs]
+    return render(request, "rides/coordinator_home.html", {"previews": previews})
+    
 
 
 @login_required
@@ -175,25 +184,25 @@ def trip_board(request):
 @login_required
 @profile_required
 def my_cab(request):
-    assigned_passengers = Prefetch(
+    assigned_passengers=Prefetch(
         "cab__passengers",
         queryset=RideRequest.objects
             .filter(status=RideRequest.Status.ASSIGNED)
             .select_related("student__user"),
     )
-    rides = (
+    rides=(
         request.student.requests
         .filter(status=RideRequest.Status.ASSIGNED)
         .select_related("cab__destination")
         .prefetch_related(assigned_passengers)
         .order_by("date")
     )
-    trips = []
+    trips=[]
     for ride in rides:
         everyone = list(ride.cab.passengers.all())
         trips.append({
             "cab": ride.cab,
-            "cabmates": [p.student for p in everyone if p.pk != ride.pk],
+            "cabmates": [p.student for p in everyone if p.pk!=ride.pk],
             "fare_share": (ride.cab.total_fare / len(everyone)).quantize(Decimal("0.01")),
         })
     return render(request, "rides/my_cab.html", {"trips": trips})
