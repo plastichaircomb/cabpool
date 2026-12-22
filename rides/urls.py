@@ -9,4 +9,5 @@ urlpatterns = [
     path("requests/", views.my_requests, name="my_requests"),
     path("requests/<int:pk>/edit/", views.edit_request, name="edit_request"),
     path("requests/<int:pk>/cancel/", views.cancel_request, name="cancel_request"),
+    path("trips/", views.trip_board, name="trip_board"),
 ]

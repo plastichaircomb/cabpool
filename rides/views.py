@@ -130,3 +130,41 @@ def cancel_request(request, pk):
     else:
         messages.error(request, "Request can't be cancelled.")
     return redirect("my_requests")
+
+
+
+SLOT_ORDER={value: i for i, value in enumerate(Slot.values)}
+@login_required
+@profile_required
+def trip_board(request):
+    today=timezone.localdate()
+    trips={}
+
+    waiting_counts=(
+        RideRequest.objects
+        .filter(status=RideRequest.Status.WAITING, date__gte=today)
+        .values("destination__name", "date", "slot")
+        .annotate(waiting=Count("id"))
+    )
+    for row in waiting_counts:
+        key=(row["destination__name"], row["date"], row["slot"])
+        trips[key]={"waiting": row["waiting"], "cabs": []}
+
+    cabs=(
+        Cab.objects.filter(date__gte=today)
+        .select_related("destination")
+        .annotate(filled=Count("passengers",
+                               filter=Q(passengers__status=RideRequest.Status.ASSIGNED)))
+    )
+    for cab in cabs:
+        key=(cab.destination.name, cab.date, cab.slot)
+        trips.setdefault(key,{"waiting": 0, "cabs": []})["cabs"].append(cab)
+
+    board=[]
+    for (dest,date,slot),info in sorted(
+        trips.items(), key=lambda item: (item[0][1], SLOT_ORDER[item[0][2]], item[0][0])
+    ):
+        board.append({"destination": dest, "date": date,
+                      "slot": Slot(slot).label, **info})
+
+    return render(request, "rides/trip_board.html", {"board": board})

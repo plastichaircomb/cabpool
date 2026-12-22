@@ -1,0 +1,23 @@
+{% extends "rides/base.html" %}
+{% block content %}
+  <h1>Trip board</h1>
+  {% for trip in board %}
+    <h3>{{ trip.destination }}, {{ trip.date }}, {{ trip.slot }}</h3>
+    <p>{{ trip.waiting }} waiting</p>
+    <ul>
+      {% for cab in trip.cabs %}
+        <li>
+          Cab ({{ cab.driver_name }}):
+            {% if cab.status == "DISPATCHED" %}
+            {{ cab.filled }}/{{ cab.seats }}
+          {% else %}
+            {{ cab.seats }} seats free
+          {% endif %}
+      {% empty %}
+        <li>No cab yet</li>
+      {% endfor %}
+    </ul>
+  {% empty %}
+    <p>No upcoming trips.</p>
+  {% endfor %}
+{% endblock %}
