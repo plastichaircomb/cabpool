@@ -34,6 +34,17 @@ class RideRequestAdmin(admin.ModelAdmin):
         count=waiting.update(status=RideRequest.Status.CANCELLED)
         self.message_user(request, f"Cancelled {count} request(s).")
 
+        def formfield_for_foreignkey(self, db_field, request, **kwargs):
+            if db_field.name=="cab":
+                object_id=request.resolver_match.kwargs.get("object_id")
+                if object_id:
+                    ride=RideRequest.objects.get(pk=object_id)
+                    kwargs["queryset"]=Cab.objects.filter(
+                        destination_id=ride.destination_id, date=ride.date, slot=ride.slot
+                )
+                else:
+                    kwargs["queryset"] = Cab.objects.none()
+            return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
 admin.site.has_permission=lambda request: request.user.is_active and request.user.is_superuser

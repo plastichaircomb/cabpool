@@ -5,4 +5,18 @@
   {% if messages %}{% for m in messages %}<p>{{ m }}</p>{% endfor %}{% endif %}
   {% block content %}{% endblock %}
 </body>
+
+  {% if user.is_authenticated %}
+    <nav>
+      <a href="{% url 'trip_board' %}">Trip board</a> |
+      <a href="{% url 'new_request' %}">New request</a> |
+      <a href="{% url 'my_requests' %}">My requests</a> |
+      <a href="{% url 'my_cab' %}">My cab</a>
+      {% if perms.rides.coordinate %} | <a href="{% url 'coordinator_home' %}">Coordinator</a>{% endif %}
+      <form method="post" action="{% url 'account_logout' %}" style="display:inline">
+        {% csrf_token %}<button type="submit">Log out</button>
+      </form>
+    </nav>
+  {% endif %}
+  
 </html>

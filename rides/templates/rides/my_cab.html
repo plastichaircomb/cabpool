@@ -1,0 +1,19 @@
+{% extends "rides/base.html" %}
+{% block content %}
+  <h1>My cab</h1>
+  {% for trip in trips %}
+    <h2>{{ trip.cab.destination }}, {{ trip.cab.date }}, {{ trip.cab.get_slot_display }}</h2>
+    <p>Driver: {{ trip.cab.driver_name }} ({{ trip.cab.driver_phone }})</p>
+    <p>Your share: ₹{{ trip.fare_share }}</p>
+    <h3>Cabmates ({{ trip.cabmates|length }})</h3>
+    <ul>
+      {% for mate in trip.cabmates %}
+        <li>{{ mate.user.get_full_name|default:mate.user.email }}, {{ mate.phone }}</li>
+      {% empty %}
+        <li>None</li>
+      {% endfor %}
+    </ul>
+  {% empty %}
+    <p>You haven't been assigned a cab yet.</p>
+  {% endfor %}
+{% endblock %}

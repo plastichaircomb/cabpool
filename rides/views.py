@@ -5,12 +5,14 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 from django.utils import timezone
-from django.db.models import Count,Q
+from django.db.models import Count,Q,Prefetch   
 
 from .forms import ProfileForm,RideRequestForm
 from .models import Student,Cab,Slot
 from .decorators import profile_required
 from .queue import waiting_queue,RideRequest
+
+from decimal import Decimal
 
 def join_year_from_email(email):
     return int(email[1:5])
@@ -168,3 +170,30 @@ def trip_board(request):
                       "slot": Slot(slot).label, **info})
 
     return render(request, "rides/trip_board.html", {"board": board})
+
+
+@login_required
+@profile_required
+def my_cab(request):
+    assigned_passengers = Prefetch(
+        "cab__passengers",
+        queryset=RideRequest.objects
+            .filter(status=RideRequest.Status.ASSIGNED)
+            .select_related("student__user"),
+    )
+    rides = (
+        request.student.requests
+        .filter(status=RideRequest.Status.ASSIGNED)
+        .select_related("cab__destination")
+        .prefetch_related(assigned_passengers)
+        .order_by("date")
+    )
+    trips = []
+    for ride in rides:
+        everyone = list(ride.cab.passengers.all())
+        trips.append({
+            "cab": ride.cab,
+            "cabmates": [p.student for p in everyone if p.pk != ride.pk],
+            "fare_share": (ride.cab.total_fare / len(everyone)).quantize(Decimal("0.01")),
+        })
+    return render(request, "rides/my_cab.html", {"trips": trips})

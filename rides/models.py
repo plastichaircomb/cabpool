@@ -109,3 +109,9 @@ class RideRequest(models.Model):
         today=timezone.localdate()
         if self.date and self.date<today:
             raise ValidationError({"date": "Ride can't be in the past"})
+        if self.cab_id and (
+            self.cab.destination_id!=self.destination_id
+            or self.cab.date!=self.date
+            or self.cab.slot!=self.slot
+        ):
+            raise ValidationError({"cab": "This cab is for a different trip."})
