@@ -1,0 +1,16 @@
+{% extends "rides/base.html" %}
+{% block content %}
+  <h1>Delete {{ destination.name }}?</h1>
+  {% if cab_count or request_count %}
+    <p>This will also permanently delete <strong>{{ cab_count }} cab(s)</strong> and
+       <strong>{{ request_count }} ride request(s)</strong> for this destination, including dispatched trips.</p>
+    <p>To stop new requests while keeping the history, <a href="{% url 'destination_edit' destination.pk %}">untick "Is served"</a> instead.</p>
+  {% else %}
+    <p>Nothing is linked to this destination.</p>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit">Yes, delete</button>
+  </form>
+  <p><a href="{% url 'manage' %}">Cancel</a></p>
+{% endblock %}

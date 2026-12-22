@@ -5,11 +5,11 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 from django.utils import timezone
-from django.db.models import Count,Q,Prefetch   
+from django.db.models import Count,Q,Prefetch
 from django.http import Http404
 
-from .forms import ProfileForm,RideRequestForm
-from .models import Student,Cab,Slot
+from .forms import ProfileForm,RideRequestForm,CabForm,DestinationForm
+from .models import Student,Cab,Slot,Destination,RideRequest
 from .decorators import profile_required
 from .dispatch import pick_passengers,dispatch_cab,DispatchError
 from .queue import waiting_queue,RideRequest
@@ -17,20 +17,13 @@ from .queue import waiting_queue,RideRequest
 
 from decimal import Decimal
 
+coordinator_only=permission_required("rides.coordinate",raise_exception=True)
+
+
 def join_year_from_email(email):
     return int(email[1:5])
 
 
-def rank(n):
-    if n%100 in (11, 12, 13):
-        return f"{n}th"
-    if n%10==1:
-        return f"{n}st"
-    if n%10==2:
-        return f"{n}nd"
-    if n%10==3:
-        return f"{n}rd"
-    return f"{n}th"
 
 @login_required
 def complete_profile(request):
@@ -71,23 +64,38 @@ def coordinator_home(request):
 @login_required
 @profile_required
 def new_request(request):
-    if request.method=="POST":
-        form=RideRequestForm(request.POST)
-        if form.is_valid():
-            ride=form.save(commit=False)
-            ride.student=request.student
-            try:
-                with transaction.atomic():
-                    ride.save()
-            except IntegrityError:
-                form.add_error(None,"Previous waiting request pending")
-            else:   
-                messages.success(request,"Ride request confirmed")
-                return redirect("my_requests")
-    else:
-        form=RideRequestForm()
-    return render(request, "rides/new_request.html", {"form":form})
+    form=RideRequestForm(request.POST or None)
+    if request.method=="POST" and form.is_valid():
+        ride=form.save(commit=False)
+        ride.student=request.student
+        try:
+            with transaction.atomic():
+                ride.save()
+        except IntegrityError:
+            form.add_error(None, "You already have a waiting request for this trip.")
+        else:
+            has_cab=Cab.objects.filter(
+                destination=ride.destination, date=ride.date, slot=ride.slot, status=Cab.Status.OPEN
+            ).exists()
+            if not has_cab:
+                messages.info(request, "No open cab for this trip yet. You are added on the waiting list.")
+            return redirect("my_requests")
+    return render(request, "rides/new_request.html", {"form": form})
 
+
+
+
+
+def rank(n):
+    if n%100 in (11, 12, 13):
+        return f"{n}th"
+    if n%10==1:
+        return f"{n}st"
+    if n%10==2:
+        return f"{n}nd"
+    if n%10==3:
+        return f"{n}rd"
+    return f"{n}th"
 
 @login_required
 @profile_required
@@ -102,6 +110,7 @@ def my_requests(request):
             ride.position=rank(ids.index(ride.id)+1)
             ride.queue_size=len(ids)
     return render(request, "rides/my_requests.html", {"rides":rides})
+
 
 
 
@@ -223,3 +232,68 @@ def dispatch_view(request, cab_id):
     else:
         messages.success(request, f"Cab dispatched")
     return redirect("coordinator_home")
+
+
+@login_required
+@coordinator_only
+def manage(request):
+    cabs=Cab.objects.select_related("destination").order_by("-date", "destination__name")
+    destinations=Destination.objects.order_by("name")
+    return render(request, "rides/manage.html", {"cabs": cabs, "destinations": destinations})
+
+
+@login_required
+@coordinator_only
+def cab_form(request, pk=None):
+    cab=get_object_or_404(Cab, pk=pk, status=Cab.Status.OPEN) if pk else None
+    form=CabForm(request.POST or None, instance=cab)
+    if request.method=="POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Cab saved.")
+        return redirect("manage")
+    return render(request, "rides/form.html", {"form": form, "title": "Edit cab" if cab else "Add cab"})
+
+
+@login_required
+@coordinator_only
+@require_POST
+def cab_delete(request, pk):
+    cab= get_object_or_404(Cab, pk=pk, status=Cab.Status.OPEN)
+    cab.delete()
+    messages.success(request, "Cab deleted.")
+    return redirect("manage")
+
+
+@login_required
+@coordinator_only
+def destination_form(request, pk=None):
+    destination=get_object_or_404(Destination, pk=pk) if pk else None
+    form=DestinationForm(request.POST or None, instance=destination)
+    if request.method=="POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Destination saved.")
+        return redirect("manage")
+    title = "Edit destination" if destination else "Add destination"
+    return render(request, "rides/form.html", {"form": form, "title": title})
+
+
+@login_required
+@coordinator_only
+def destination_delete(request, pk):
+    destination=get_object_or_404(Destination, pk=pk)
+    ride_requests=RideRequest.objects.filter(destination=destination)
+    cabs=Cab.objects.filter(destination=destination)
+
+    if request.method=="POST":
+        with transaction.atomic():
+            ride_requests.delete()
+            cabs.delete()           
+            destination.delete()     
+        messages.success(request, f"Deleted {destination.name}")
+        return redirect("manage")
+
+    return render(request, "rides/confirm_delete.html", {
+        "destination": destination,
+        "cab_count": cabs.count(),
+        "request_count": ride_requests.count(),
+    })
