@@ -4,7 +4,7 @@
   {% for p in previews %}
     <h2>{{ p.cab.destination }}, {{ p.cab.date }}, {{ p.cab.get_slot_display }}</h2>
     <p>Driver: {{ p.cab.driver_name }}. Seats: {{ p.cab.seats }}. Fare: ₹{{ p.cab.total_fare }}</p>
-    <p>Current match({{ p.passengers|length }} of {{ p.cab.seats }} seats filled):</p>
+    <p>Current match ({{ p.passengers|length }} of {{ p.cab.seats }} seats filled):</p>
     <ol>
       {% for ride in p.passengers %}
         <li>{{ ride.student.user.email }}, year {{ ride.student.year }}</li>
@@ -12,6 +12,12 @@
         <li>No pending requests</li>
       {% endfor %}
     </ol>
+    {% if p.passengers %}
+      <form method="post" action="{% url 'dispatch_cab' p.cab.pk %}">
+        {% csrf_token %}
+        <button type="submit">Dispatch</button>
+      </form>
+    {% endif %}
   {% empty %}
     <p>No open cabs.</p>
   {% endfor %}

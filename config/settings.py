@@ -155,5 +155,5 @@ SOCIALACCOUNT_PROVIDERS = {
         },
     }
 }
-
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 SOCIALACCOUNT_ADAPTER = "rides.adapters.BitsOnlyAdapter"

@@ -6,12 +6,14 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 from django.utils import timezone
 from django.db.models import Count,Q,Prefetch   
+from django.http import Http404
 
 from .forms import ProfileForm,RideRequestForm
 from .models import Student,Cab,Slot
 from .decorators import profile_required
-from .dispatch import pick_passengers
+from .dispatch import pick_passengers,dispatch_cab,DispatchError
 from .queue import waiting_queue,RideRequest
+
 
 from decimal import Decimal
 
@@ -206,3 +208,18 @@ def my_cab(request):
             "fare_share": (ride.cab.total_fare / len(everyone)).quantize(Decimal("0.01")),
         })
     return render(request, "rides/my_cab.html", {"trips": trips})
+
+
+@login_required
+@permission_required("rides.coordinate",raise_exception=True)
+@require_POST
+def dispatch_view(request, cab_id):
+    try:
+        passengers=dispatch_cab(cab_id)
+    except Cab.DoesNotExist:
+        raise Http404
+    except DispatchError as e:
+        messages.error(request,str(e))
+    else:
+        messages.success(request, f"Cab dispatched")
+    return redirect("coordinator_home")
