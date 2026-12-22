@@ -1,0 +1,33 @@
+{% extends "rides/base.html" %}
+{% block content %}
+  <h1>Dashboard</h1>
+  <p>Cabs dispatched today: <strong>{{ dispatched_today }}</strong></p>
+  <p>Seats available in open cabs: <strong>{{ free_seats }}</strong></p>
+
+  <h2>Students waiting per trip</h2>
+  <table>
+    <tr><th>Destination</th><th>Date</th><th>Slot</th><th>Waiting</th><th>Open cab?</th></tr>
+    {% for t in trips %}
+      <tr>
+        <td>{{ t.destination__name }}</td>
+        <td>{{ t.date }}</td>
+        <td>{{ t.slot|title }}</td>
+        <td>{{ t.waiting }}</td>
+        <td>{{ t.has_open_cab|yesno:"Yes,No" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">Nobody is waiting.</td></tr>
+    {% endfor %}
+  </table>
+
+  <h2>Trips with no open cab ({{ no_cab_trips|length }})</h2>
+  <ul>
+    {% for t in no_cab_trips %}
+      <li>{{ t.destination__name }}, {{ t.date }}, {{ t.slot|title }}: {{ t.waiting }} waiting</li>
+    {% empty %}
+      <li>None. Every waiting trip has a cab.</li>
+    {% endfor %}
+  </ul>
+
+  <p><small>This page used {{ query_count }} database queries.</small></p>
+{% endblock %}

@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.core.mail import send_mail
 from django.db import transaction
+from django.utils import timezone
 
 from .models import Cab, RideRequest
 from .queue import waiting_queue
@@ -31,8 +32,9 @@ def dispatch_cab(cab_id):
         RideRequest.objects.filter(pk__in=[p.pk for p in passengers]).update(
             status=RideRequest.Status.ASSIGNED, cab=cab
         )
-        cab.status = Cab.Status.DISPATCHED
-        cab.save(update_fields=["status"])
+        cab.status=Cab.Status.DISPATCHED
+        cab.dispatched_at=timezone.now()
+        cab.save(update_fields=["status","dispatched_at"])
 
 
         share=(cab.total_fare/len(passengers)).quantize(Decimal("0.01"))

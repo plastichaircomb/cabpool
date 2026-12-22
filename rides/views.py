@@ -1,12 +1,13 @@
 from django.contrib.auth.decorators import login_required,permission_required
 from django.shortcuts import redirect, render
-from django.db import IntegrityError,transaction
+from django.db import IntegrityError,transaction,connection
 from django.contrib import messages
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 from django.utils import timezone
-from django.db.models import Count,Q,Prefetch
+from django.db.models import Count,Q,Prefetch,Count,Exists,OuterRef,Sum
 from django.http import Http404
+from django.test.utils import CaptureQueriesContext
 
 from .forms import ProfileForm,RideRequestForm,CabForm,DestinationForm
 from .models import Student,Cab,Slot,Destination,RideRequest
@@ -296,4 +297,34 @@ def destination_delete(request, pk):
         "destination": destination,
         "cab_count": cabs.count(),
         "request_count": ride_requests.count(),
+    })
+
+
+@login_required
+@coordinator_only
+def dashboard(request):
+    today=timezone.localdate()
+    with CaptureQueriesContext(connection) as queries:
+        open_cab=Cab.objects.filter(
+            destination=OuterRef("destination"), date=OuterRef("date"),
+            slot=OuterRef("slot"), status=Cab.Status.OPEN,
+        )
+        trips=list(
+            RideRequest.objects.filter(status=RideRequest.Status.WAITING, date__gte=today)
+            .values("destination", "destination__name", "date", "slot")
+            .annotate(waiting=Count("id"), has_open_cab=Exists(open_cab))
+            .order_by("date", "destination__name", "slot")
+        )
+        dispatched_today=Cab.objects.filter(dispatched_at__date=today).count()
+        free_seats=(
+            Cab.objects.filter(status=Cab.Status.OPEN, date__gte=today)
+            .aggregate(total=Sum("seats"))["total"] or 0
+        )
+    no_cab_trips=[t for t in trips if not t["has_open_cab"]]
+    return render(request, "rides/dashboard.html", {
+        "trips": trips,
+        "no_cab_trips": no_cab_trips,
+        "dispatched_today": dispatched_today,
+        "free_seats": free_seats,
+        "query_count": len(queries),
     })

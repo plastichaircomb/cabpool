@@ -12,7 +12,11 @@
       <a href="{% url 'new_request' %}">New request</a> |
       <a href="{% url 'my_requests' %}">My requests</a> |
       <a href="{% url 'my_cab' %}">My cab</a>
-      {% if perms.rides.coordinate %} | <a href="{% url 'coordinator_home' %}"> <a href="{% url 'manage' %}">Manage</a>Coordinator</a>{% endif %}
+      {% if perms.rides.coordinate %} 
+      <a href="{% url 'coordinator_home' %}">Coordinator</a>
+      <a href="{% url 'manage' %}">Manage</a>
+      <a href="{% url 'dashboard' %}">Dashboard</a>
+      {% endif %}
       <form method="post" action="{% url 'account_logout' %}" style="display:inline">
         {% csrf_token %}<button type="submit">Log out</button>
       </form>

@@ -32,6 +32,7 @@ class Cab(models.Model):
     driver_name=models.CharField(max_length=100)
     driver_phone=models.CharField(max_length=15)
     status=models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    dispatched_at=models.DateTimeField(null=True, blank=True)
 
 
     class Meta:
