@@ -159,7 +159,10 @@ SOCIALACCOUNT_PROVIDERS = {
     }
 }
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
-ANYMAIL = {"BREVO_API_KEY": os.environ.get("BREVO_API_KEY", "")}
+ANYMAIL={
+    "MAILJET_API_KEY": os.environ.get("MAILJET_API_KEY", ""),
+    "MAILJET_SECRET_KEY": os.environ.get("MAILJET_SECRET_KEY", ""),
+}
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "webmaster@localhost")
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -169,5 +172,5 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
 
 
-    
+
 SOCIALACCOUNT_ADAPTER = "rides.adapters.BitsOnlyAdapter"
